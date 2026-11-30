@@ -93,6 +93,7 @@ cd tmux-cc-nav && ./install.sh
 ```tmux
 set -g @ccnav-key-popup C-j       # fzf 목록을 prefix C-j 로
 set -g @ccnav-ime on              # prefix를 누르면 영문 입력으로 (macOS)
+set -g @ccnav-restore on          # tmux를 다시 켜면 창과 Claude 세션 복원
 source-file ~/.tmux/cc.tmux.conf
 ```
 
@@ -108,8 +109,11 @@ source-file ~/.tmux/cc.tmux.conf
 | `@ccnav-palette` | 32색 목록 | 그룹 색 후보, 공백으로 구분한 256색 번호 |
 | `@ccnav-mode-style` | `bg=colour238 fg=white` | 선택 줄 색. `none`이면 건드리지 않음 |
 | `@ccnav-ime` | `off` | `on`이면 prefix를 누르는 순간 입력기를 영문 자판으로 (macOS) |
+| `@ccnav-restore` | `off` | `on`이면 tmux를 다시 켤 때 창과 Claude 세션을 되살림 |
 
 `@ccnav-ime`은 한글 입력 상태에서 `prefix w`의 `w`가 `ㅈ`으로 들어가 동작하지 않는 문제를 막습니다. 지금 쓰는 prefix 키를 그대로 씁니다.
+
+`@ccnav-restore`를 켜면 tmux를 다시 켠 1초 뒤 창 이름, pane 배치, 폴더를 그대로 만들고, Claude가 돌던 pane에서는 `claude --resume <세션 id>`를 실행합니다. 꺼 두어도 `python3 ~/.tmux/cc-restore.py restore`로 직접 되살릴 수 있습니다. 기록은 Claude hook이 불릴 때와 목록을 열 때 `~/.tmux/cc-restore.json`에 적히므로, 그 뒤에 바꾼 창 배치는 빠질 수 있습니다.
 
 <details>
 <summary>어떻게 동작하나</summary>
@@ -139,7 +143,7 @@ cd tmux-cc-nav && ./uninstall.sh
 
 | 대상 | 지우는 것 |
 |---|---|
-| `~/.tmux/` | `cc-*` 파일, `abc`, `abc.swift`, 그룹 색 파일 `cc-groups` |
+| `~/.tmux/` | `cc-*` 파일, `abc`, `abc.swift`, 그룹 색 파일 `cc-groups`, 복원 기록 `cc-restore*.json` |
 | `~/.tmux.conf` | `source-file ~/.tmux/cc.tmux.conf` 줄 |
 | `~/.claude/settings.json` | `cc-hook.sh`를 부르는 hook만. 원본은 `settings.json.bak-cc-uninstall`로 백업 |
 | 실행 중인 tmux | `prefix w`를 기본 창 목록으로, `prefix W`와 선택 줄 색을 원래대로 |

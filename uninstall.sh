@@ -27,7 +27,7 @@ if [ -f ~/.tmux.conf ]; then
   mv ~/.tmux.conf.tmp-cc ~/.tmux.conf
 fi
 
-rm -f ~/.tmux/cc-hook.sh ~/.tmux/cc-setup.sh ~/.tmux/cc-pick.sh ~/.tmux/cc-sync.py ~/.tmux/cc-color.sh ~/.tmux/cc.tmux.conf ~/.tmux/cc-groups ~/.tmux/abc ~/.tmux/abc.swift
+rm -f ~/.tmux/cc-hook.sh ~/.tmux/cc-setup.sh ~/.tmux/cc-pick.sh ~/.tmux/cc-sync.py ~/.tmux/cc-color.sh ~/.tmux/cc-restore.py ~/.tmux/cc-restore*.json ~/.tmux/cc.tmux.conf ~/.tmux/cc-groups ~/.tmux/abc ~/.tmux/abc.swift
 
 # 실행 중인 tmux에서 키와 hook을 기본값으로 되돌림
 if [ -n "$TMUX" ]; then

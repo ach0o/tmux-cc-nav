@@ -13,4 +13,6 @@ if [ "$1" = end ]; then
 fi
 tmux set -p -t "$p" @ccp "$1" \; set -p -t "$p" @ccp_t "$(date +%s)" 2>/dev/null
 [ -n "$cwd" ] && tmux set -p -t "$p" @ccp_cwd "$cwd" 2>/dev/null
+# 재시작 복원용 기록 (end 때는 안 함: tmux를 끌 때 Claude가 하나씩 끝나며 기록을 비우지 않게)
+(python3 ~/.tmux/cc-restore.py save </dev/null >/dev/null 2>&1 &)
 exit 0

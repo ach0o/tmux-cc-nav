@@ -26,6 +26,10 @@ if [ "$(o ime)" = on ] && [ -x ~/.tmux/abc ]; then
   tmux set -g prefix None \; bind -n "$p" run-shell -b ~/.tmux/abc '\;' switch-client -T prefix \; bind "$p" send-keys "$p"
 fi
 
+# tmux를 다시 켰을 때 창과 Claude 세션 복원 (서버마다 한 번).
+# 1초 늦춤: tmux new -s <이름> 이 먼저 세션을 만들게 해서 같은 이름과 부딪히지 않게
+[ "$(o restore)" = on ] && tmux run-shell -b -d 1 'python3 ~/.tmux/cc-restore.py restore'
+
 # 창 이름 그룹 색: 이름을 직접 바꿀 때 그 창만 다시 계산
 tmux set-hook -g window-renamed 'if -F "#{automatic-rename}" "" "run-shell -b \"~/.tmux/cc-color.sh #{window_id}\""'
 tmux run-shell -b ~/.tmux/cc-color.sh

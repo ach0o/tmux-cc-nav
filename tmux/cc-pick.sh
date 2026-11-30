@@ -79,6 +79,7 @@ for c in {a..z} {A..Z} {0..9}; do
   case $c in j|k|g|G|q|p|s|t) ;; *) auto+="$c:$to_search+put,";; esac
 done
 python3 ~/.tmux/cc-sync.py
+(python3 ~/.tmux/cc-restore.py save </dev/null >/dev/null 2>&1 &)
 cur=$(tmux display -p '#{window_index}')
 items=$(list time)
 # 열 때 커서를 지금 창 줄에 둠

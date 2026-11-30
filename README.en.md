@@ -93,6 +93,7 @@ Put options in `~/.tmux.conf` **above** the `source-file ~/.tmux/cc.tmux.conf` l
 ```tmux
 set -g @ccnav-key-popup C-j       # fzf list on prefix C-j
 set -g @ccnav-ime on              # switch to an English layout on prefix (macOS)
+set -g @ccnav-restore on          # restore windows and Claude sessions when tmux restarts
 source-file ~/.tmux/cc.tmux.conf
 ```
 
@@ -108,8 +109,11 @@ source-file ~/.tmux/cc.tmux.conf
 | `@ccnav-palette` | 32 colors | group color candidates, space-separated 256-color numbers |
 | `@ccnav-mode-style` | `bg=colour238 fg=white` | selected row style. `none` leaves it alone |
 | `@ccnav-ime` | `off` | `on` switches the input source to an English layout the moment you press prefix (macOS) |
+| `@ccnav-restore` | `off` | `on` restores windows and Claude sessions when tmux starts again |
 
 `@ccnav-ime` is for non-Latin input sources: with Korean input on, the `w` of `prefix w` arrives as `ㅈ` and nothing happens. It keeps your current prefix key.
+
+With `@ccnav-restore` on, one second after tmux starts again it recreates the window names, pane layout and folders, and runs `claude --resume <session id>` in each pane that ran Claude. With it off, `python3 ~/.tmux/cc-restore.py restore` does the same by hand. The record in `~/.tmux/cc-restore.json` is written when a Claude hook fires and when the list opens, so layout changes after that may be missing.
 
 <details>
 <summary>How it works</summary>
@@ -139,7 +143,7 @@ cd tmux-cc-nav && ./uninstall.sh
 
 | Where | What it removes |
 |---|---|
-| `~/.tmux/` | the `cc-*` files, `abc`, `abc.swift`, and the group color file `cc-groups` |
+| `~/.tmux/` | the `cc-*` files, `abc`, `abc.swift`, the group color file `cc-groups`, and the restore records `cc-restore*.json` |
 | `~/.tmux.conf` | the `source-file ~/.tmux/cc.tmux.conf` line |
 | `~/.claude/settings.json` | only the hooks that call `cc-hook.sh`. The original is backed up to `settings.json.bak-cc-uninstall` |
 | running tmux | `prefix w` back to tmux's window list; `prefix W` and the selected row style back to before |
