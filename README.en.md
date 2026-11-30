@@ -57,7 +57,7 @@ Claude sessions already open before installing need a restart to get a status.
 | `prefix w` | fzf list, most recent first, with a preview of the picked window below |
 | `prefix W` | tmux's own list (`choose-tree`) with the same information |
 
-Keys inside the `prefix w` list. It opens in move mode, so letters do not start a search.
+Keys inside the `prefix w` list. It opens in move mode: the letters below are commands, and any other letter switches to search mode with that letter typed.
 
 | Key | Action |
 |---|---|
@@ -65,7 +65,7 @@ Keys inside the `prefix w` list. It opens in move mode, so letters do not start 
 | `Enter` | go to the picked window |
 | `t` / `s` | sort by recent activity / by window name group |
 | `p` | preview size 40% → 70% → hidden |
-| `/` | search mode. `Esc` returns to move mode |
+| `/` | search mode, where every letter is search text. `Esc` returns to move mode |
 | `q` | close |
 
 ## Reading the list

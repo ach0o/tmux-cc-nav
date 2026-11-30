@@ -52,10 +52,14 @@ if [ "$1" = --preview ]; then
 fi
 
 me=~/.tmux/cc-pick.sh
-# 이동 모드에서는 글자가 명령이라, 검색 키(/)를 맨 앞에 눈에 띄게
-H_MOVE=$'\e[1;33m/ 검색\e[0m · j/k 이동 · Enter 열기 · t 최근순 · s 그룹순 · p 미리보기 크기 · q 닫기'
+# 이동 모드에서는 명령 글자(j k g G q p s t)가 명령이라, 검색 키(/)를 맨 앞에 눈에 띄게
+H_MOVE=$'\e[1;33m/ 또는 다른 글자로 검색\e[0m · j/k 이동 · Enter 열기 · t 최근순 · s 그룹순 · p 미리보기 크기 · q 닫기'
 H_SEARCH=$'\e[1;33m검색 중\e[0m · 글자는 모두 검색어 · Esc 이동 모드로'
-keys='j,k,g,G,q,p,s,t,/'
+keys='j,k,g,G,q,p,s,t,/,change'
+# 검색 모드: 명령 키와 change 이벤트를 풂. 이동 모드에서 명령이 아닌 글자(한글 포함)를 치면
+# 그 글자가 검색어에 들어가 change가 불리고, 여기서 검색 모드로 넘어감
+to_search="unbind($keys)+change-prompt(search> )+change-header($H_SEARCH)"
+if [ "$1" = --to-search ]; then [ -n "$2" ] && printf '%s' "$to_search"; exit; fi
 python3 ~/.tmux/cc-sync.py
 cur=$(tmux display -p '#{window_index}')
 items=$(list time)
@@ -68,5 +72,6 @@ printf '%s\n' "$items" |
   --bind "j:down,k:up,g:first,G:last,q:abort" \
   --bind "p:change-preview-window(down,70%,border-top,follow,~1|hidden|down,$PV,border-top,follow,~1)+refresh-preview" \
   --bind "t:reload($me --list time)+change-prompt(최근> )+first,s:reload($me --list group)+change-prompt(그룹> )+first" \
-  --bind "/:unbind($keys)+change-prompt(search> )+change-header($H_SEARCH),esc:rebind($keys)+clear-query+change-prompt(> )+change-header($H_MOVE)" |
+  --bind "change:transform($me --to-search {q})" \
+  --bind "/:$to_search,esc:clear-query+rebind($keys)+change-prompt(> )+change-header($H_MOVE)" |
 cut -f1,2 | { IFS=$'\t' read -r w p && [ -n "$w" ] && tmux select-window -t ":$w" \; select-pane -t "$p"; }
