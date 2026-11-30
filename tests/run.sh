@@ -8,6 +8,7 @@ ok()   { pass=$((pass+1)); }
 bad()  { fail=$((fail+1)); failed+=("$1"); printf '  FAIL %s\n' "$1"; [ $# -gt 1 ] && printf '       %s\n' "${@:2}"; }
 eq()   { if [ "$2" = "$3" ]; then ok; else bad "$1" "기대: [$3]" "실제: [$2]"; fi; }
 has()  { case $2 in *"$3"*) ok;; *) bad "$1" "[$3] 가 없음" "실제: [$2]";; esac; }
+hasnt() { case $2 in *"$3"*) bad "$1" "[$3] 가 있음" "실제: [$2]";; *) ok;; esac; }
 hasnt(){ case $2 in *"$3"*) bad "$1" "[$3] 가 있으면 안 됨" "실제: [$2]";; *) ok;; esac; }
 strip(){ LC_ALL=C sed 's/\x1b\[[0-9;]*m//g'; }
 section(){ printf '\n== %s\n' "$1"; }
@@ -212,8 +213,15 @@ done
 tmux set -wu -t s:3 @ccw_st
 raw=$(tmux set -w -t s:3 @ccw_st rwd \; set -w -t s:3 @ccw_t 1; "$HOME/.tmux/cc-pick.sh" --list time | awk -F'\t' '$1==3{print $3}')
 has "여러 개는 색 원: 노랑, 빨강, 초록" "$raw" $'\e[33m●\e[31m●\e[32m●'
-has "Esc 뒤 안내 줄은 지금 정렬: 그룹" "$("$HOME/.tmux/cc-pick.sh" --hdr "그룹> ")" "그룹순"
-has "Esc 뒤 안내 줄은 지금 정렬: 최근" "$("$HOME/.tmux/cc-pick.sh" --hdr "최근> ")" "최근순"
+PK="$HOME/.tmux/cc-pick.sh"
+has "안내 줄은 지금 정렬: 그룹" "$(FZF_PROMPT='그룹> ' "$PK" --hdr)" "그룹순"
+has "안내 줄은 지금 정렬: 최근" "$(FZF_PROMPT='최근> ' "$PK" --hdr)" "최근순"
+has "검색어가 있으면 안내 줄에 표시" "$(FZF_PROMPT='최근> ' FZF_QUERY=api "$PK" --hdr)" '검색어 "api"'
+out=$(FZF_INPUT_STATE=enabled FZF_QUERY=api FZF_PROMPT='최근> ' "$PK" --esc)
+has "검색 중 Esc: 이동 모드로" "$out" "rebind(j,k,g,G,q,p,s,t,/)+hide-input"
+hasnt "검색 중 Esc: 검색어는 둠" "$out" "clear-query"
+has "이동 모드 Esc: 검색어 지움" "$(FZF_INPUT_STATE=hidden FZF_QUERY=api "$PK" --esc)" "show-input+clear-query"
+eq "검색어 없는 이동 모드 Esc: 아무것도 안 함" "$(FZF_INPUT_STATE=hidden FZF_QUERY= "$PK" --esc)" ""
 pv=$("$HOME/.tmux/cc-pick.sh" --preview "$P0b" | head -1 | strip)
 eq "미리보기 첫 줄은 Claude 작업 폴더" "$pv" "/tmp"
 end_home

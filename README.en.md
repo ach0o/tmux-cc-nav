@@ -65,7 +65,8 @@ Keys inside the `prefix w` list. It opens in move mode: the input line is hidden
 | `Enter` | go to the picked window |
 | `t` / `s` | sort by recent activity / by window name group |
 | `p` | preview size 40% → 70% → hidden |
-| `/` | search mode, where every letter is search text. `Esc` returns to move mode |
+| `/` | search mode, where every letter is search text |
+| `Esc` | in search mode: back to move mode, keeping the filter (`j`/`k` move in the filtered list). In move mode: clears the search |
 | `q` | close |
 
 ## Reading the list

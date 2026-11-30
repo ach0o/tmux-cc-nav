@@ -54,11 +54,25 @@ fi
 me=~/.tmux/cc-pick.sh
 # 두 모드. 이동 모드: 입력 줄(커서)을 숨기고 명령 글자(j k g G q p s t)가 명령.
 # 검색 모드: 입력 줄을 보이고 모든 글자가 검색어. / 나 명령이 아닌 영문·숫자로 들어감 (한글은 / 로)
-hdr() { printf '\e[1;33m%s\e[0m · / 검색 · j/k 이동 · Enter 열기 · t/s 정렬 · p 미리보기 · q 닫기' "$1"; }
-# esc 때 지금 정렬(프롬프트)에 맞는 이동 모드 안내 줄
-if [ "$1" = --hdr ]; then case $2 in 그룹*) hdr 그룹순;; *) hdr 최근순;; esac; exit; fi
-H_SEARCH=$'\e[1;33m검색 중\e[0m · 글자는 모두 검색어 · Esc 이동 모드로'
+# Esc: 검색 모드면 검색어를 둔 채 이동 모드로 (걸러진 목록을 j/k로), 이동 모드면 검색어 지움
 keys='j,k,g,G,q,p,s,t,/'
+hdr() {
+  local q=${2:+ · 검색어 \"$2\" (Esc 지움)}
+  printf '\e[1;33m%s\e[0m%s · / 검색 · j/k 이동 · Enter 열기 · t/s 정렬 · p 미리보기 · q 닫기' "$1" "$q"
+}
+sort_name() { case $FZF_PROMPT in 그룹*) echo 그룹순;; *) echo 최근순;; esac; }
+# fzf transform 안에서 불림: FZF_PROMPT, FZF_QUERY, FZF_INPUT_STATE 는 fzf가 넘김
+if [ "$1" = --hdr ]; then hdr "$(sort_name)" "$FZF_QUERY"; exit; fi
+if [ "$1" = --esc ]; then
+  if [ "$FZF_INPUT_STATE" != hidden ]; then
+    printf 'rebind(%s)+hide-input+change-header:%s' "$keys" "$(hdr "$(sort_name)" "$FZF_QUERY")"
+  elif [ -n "$FZF_QUERY" ]; then
+    # 입력 줄이 숨겨져 있으면 fzf가 다시 거르지 않음: 잠깐 보이고 지운 뒤, result 때 다시 숨김
+    printf 'show-input+clear-query+change-header:%s' "$(hdr "$(sort_name)")"
+  fi
+  exit
+fi
+H_SEARCH=$'\e[1;33m검색 중\e[0m · 글자는 모두 검색어 · Esc 이동 모드로'
 to_search="unbind($keys)+show-input+change-header($H_SEARCH)"
 auto=''
 for c in {a..z} {A..Z} {0..9}; do
@@ -75,8 +89,9 @@ printf '%s\n' "$items" |
   --no-input --header="$(hdr 최근순)" \
   --bind "j:down,k:up,g:first,G:last,q:abort" \
   --bind "p:change-preview-window(down,70%,border-top,follow,~1|hidden|down,$PV,border-top,follow,~1)+refresh-preview" \
-  --bind "t:reload($me --list time)+change-prompt(최근> )+change-header($(hdr 최근순))+first" \
-  --bind "s:reload($me --list group)+change-prompt(그룹> )+change-header($(hdr 그룹순))+first" \
+  --bind "t:reload($me --list time)+change-prompt(최근> )+transform-header($me --hdr)+first" \
+  --bind "s:reload($me --list group)+change-prompt(그룹> )+transform-header($me --hdr)+first" \
   --bind "${auto%,}" \
-  --bind "/:$to_search,esc:clear-query+rebind($keys)+hide-input+transform-header($me --hdr {fzf:prompt})" |
+  --bind "/:$to_search,esc:transform($me --esc)" \
+  --bind 'result:transform([ "$FZF_KEY" = esc ] && [ "$FZF_INPUT_STATE" != hidden ] && echo hide-input)' |
 cut -f1,2 | { IFS=$'\t' read -r w p && [ -n "$w" ] && tmux select-window -t ":$w" \; select-pane -t "$p"; }
