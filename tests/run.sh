@@ -254,6 +254,12 @@ export PATH=$OLDPATH
 [ -f "$HOME/.tmux/cc-restore.done.json" ] && ok || bad "다 쓴 기록은 done으로"
 n=$(tmux list-windows -t s | wc -l); python3 "$HOME/.tmux/cc-restore.py" restore
 eq "한 서버에서 두 번 복원 안 함" "$(tmux list-windows -t s | wc -l)" "$n"
+tmux new-window -d -t s: -n new-one; sleep 1
+has "창을 만들면 바로 기록" "$(cat "$J")" '"new-one"'
+tmux rename-window -t s:new-one renamed; sleep 1
+has "이름을 바꾸면 바로 기록" "$(cat "$J")" '"renamed"'
+tmux source-file "$HOME/.tmux.conf"
+eq "설정 다시 읽어도 hook 하나" "$(tmux show-hooks -g after-new-window | grep -c cc-restore)" 1
 python3 "$HOME/.tmux/cc-restore.py" save; tmux kill-server; sleep 0.3
 start_tmux ''; python3 "$HOME/.tmux/cc-restore.py" save
 [ -f "$HOME/.tmux/cc-restore.last.json" ] && ok || bad "재시작 전 기록은 last로 옮겨 둠"

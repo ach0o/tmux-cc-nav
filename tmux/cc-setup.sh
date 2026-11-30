@@ -33,3 +33,10 @@ fi
 # 창 이름 그룹 색: 이름을 직접 바꿀 때 그 창만 다시 계산
 tmux set-hook -g window-renamed 'if -F "#{automatic-rename}" "" "run-shell -b \"~/.tmux/cc-color.sh #{window_id}\""'
 tmux run-shell -b ~/.tmux/cc-color.sh
+
+# 재시작 복원 기록: Claude 없이 창을 만들거나 나누거나 이름을 바꿀 때도 저장.
+# 창·pane을 닫을 때는 저장 안 함: 컴퓨터를 끌 때 pane이 하나씩 닫히며 기록을 비우지 않게.
+# 번호 [42]로 걸어 사용자 hook을 덮지 않고, 설정을 다시 읽어도 겹치지 않음
+for h in after-new-window after-split-window window-renamed; do
+  tmux set-hook -g "$h[42]" 'run-shell -b "python3 ~/.tmux/cc-restore.py save"'
+done

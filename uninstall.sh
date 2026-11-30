@@ -35,6 +35,7 @@ if [ -n "$TMUX" ]; then
   kp=$(o key-popup); kt=$(o key-tree); p=$(o prefix)
   [ -n "$kp" ] && tmux unbind "$kp"; [ -n "$kt" ] && tmux unbind "$kt"
   tmux bind w choose-tree -Zw \; set -gu mode-style \; set-hook -gu window-renamed
+  for h in after-new-window after-split-window window-renamed; do tmux set-hook -gu "$h[42]"; done
   # 영문 전환(@ccnav-ime)을 썼으면 원래 prefix 키로 되돌림
   if [ -n "$p" ]; then tmux unbind -n "$p" \; set -g prefix "$p" \; bind "$p" send-prefix; fi
   for k in $(tmux show -g | awk '/^@ccnav-/{print $1}'); do tmux set -gu "$k"; done
