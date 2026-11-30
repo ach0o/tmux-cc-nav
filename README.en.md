@@ -113,7 +113,7 @@ source-file ~/.tmux/cc.tmux.conf
 
 `@ccnav-ime` is for non-Latin input sources: with Korean input on, the `w` of `prefix w` arrives as `ㅈ` and nothing happens. It keeps your current prefix key.
 
-With `@ccnav-restore` on, one second after tmux starts again it recreates the window names, pane layout and folders, and runs `claude --resume <session id>` in each pane that ran Claude. With it off, `python3 ~/.tmux/cc-restore.py restore` does the same by hand. The record in `~/.tmux/cc-restore.json` is written when a Claude hook fires, when the list opens, and when a window is created, split or renamed. Closing a window does not write it, so shutting the computer down does not empty it.
+With `@ccnav-restore` on, one second after tmux starts again it recreates the window names, pane layout and folders, and runs `claude --resume <session id>` in each pane that ran Claude. With it off, `python3 ~/.tmux/cc-restore.py restore` does the same by hand. The record in `~/.tmux/cc-restore.json` is written when the Claude session in a pane changes (a new Claude, `/clear`, `--resume`), when the list opens, and when a window is created, split or renamed. Closing a window does not write it, so shutting the computer down does not empty it.
 
 <details>
 <summary>How it works</summary>

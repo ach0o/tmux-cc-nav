@@ -235,10 +235,14 @@ P=$(tmux display -p -t s:3.1 '#{pane_id}')
 sleep 600 >/dev/null 2>&1 & cpid=$!; disown $cpid; PIDS+=("$cpid")
 mkdir -p "$HOME/.claude/sessions"
 printf '{"pid":%s,"sessionId":"sid-1","cwd":"/usr/bin","tmux":"s:%s.%s"}\n' "$cpid" "$(tmux display -p -t s:3 '#{window_id}')" "$P" > "$HOME/.claude/sessions/$cpid.json"
-hook "$P" run; sleep 1
+hook "$P" run '{"session_id":"sid-1"}'; sleep 1
 J="$HOME/.tmux/cc-restore.json"
 has "hook 때 기록" "$(cat "$J" 2>/dev/null)" '"claude": "sid-1"'
 has "Claude pane 폴더는 시작 폴더" "$(cat "$J")" '"cwd": "/usr/bin"'
+rm -f "$J"; hook "$P" done '{"session_id":"sid-1"}'; sleep 1
+[ -f "$J" ] && bad "같은 Claude 세션의 다음 이벤트는 저장 안 함" || ok
+hook "$P" run '{"session_id":"sid-1"}'; tmux set -pu -t "$P" @ccp_sid; hook "$P" run '{"session_id":"sid-1"}'; sleep 1
+[ -f "$J" ] && ok || bad "pane의 Claude 세션이 바뀌면 저장"
 hasnt "자동 이름 창은 이름 안 적음" "$(python3 -c "import json;print([w['name'] for w in json.load(open('$J'))['windows']])")" "zsh"
 tmux kill-server; sleep 0.3
 # 진짜 claude 대신 받은 인자와 폴더만 적는 가짜
