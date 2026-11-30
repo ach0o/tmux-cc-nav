@@ -52,6 +52,9 @@ if [ "$1" = --preview ]; then
 fi
 
 me=~/.tmux/cc-pick.sh
+# 이동 모드에서는 글자가 명령이라, 검색 키(/)를 맨 앞에 눈에 띄게
+H_MOVE=$'\e[1;33m/ 검색\e[0m · j/k 이동 · Enter 열기 · t 최근순 · s 그룹순 · p 미리보기 크기 · q 닫기'
+H_SEARCH=$'\e[1;33m검색 중\e[0m · 글자는 모두 검색어 · Esc 이동 모드로'
 keys='j,k,g,G,q,p,s,t,/'
 python3 ~/.tmux/cc-sync.py
 cur=$(tmux display -p '#{window_index}')
@@ -61,9 +64,9 @@ pos=$(printf '%s\n' "$items" | awk -F'\t' -v c="$cur" '$1==c{print NR; exit}')
 printf '%s\n' "$items" |
 "$(command -v fzf || echo /opt/homebrew/bin/fzf)" --bind "load:pos(${pos:-1})" --ansi --delimiter=$'\t' --with-nth=3.. --no-sort --reverse --cycle --prompt='최근> ' \
   --preview "$me --preview {2}" --preview-window="down,$PV,border-top,follow,~1" \
-  --header='j/k 이동 · Enter 이동 · / 검색(esc 복귀) · t 최근순 · s 그룹순 · p 미리보기 크기 · q 닫기' \
+  --header="$H_MOVE" \
   --bind "j:down,k:up,g:first,G:last,q:abort" \
   --bind "p:change-preview-window(down,70%,border-top,follow,~1|hidden|down,$PV,border-top,follow,~1)+refresh-preview" \
   --bind "t:reload($me --list time)+change-prompt(최근> )+first,s:reload($me --list group)+change-prompt(그룹> )+first" \
-  --bind "/:unbind($keys)+change-prompt(search> ),esc:rebind($keys)+clear-query+change-prompt(> )" |
+  --bind "/:unbind($keys)+change-prompt(search> )+change-header($H_SEARCH),esc:rebind($keys)+clear-query+change-prompt(> )+change-header($H_MOVE)" |
 cut -f1,2 | { IFS=$'\t' read -r w p && [ -n "$w" ] && tmux select-window -t ":$w" \; select-pane -t "$p"; }
