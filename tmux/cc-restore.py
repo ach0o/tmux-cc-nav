@@ -2,12 +2,14 @@
 """tmux 창 배치와 Claude 세션을 저장했다가, tmux를 다시 켜면 되살린다.
 
 save:    지금 tmux 서버의 세션 · 창(이름, 배치) · pane(폴더) · pane에서 도는 Claude 세션 id를
-         ~/.tmux/cc-restore.json 에 적음. Claude hook과 목록 열기 때 불림.
+         ~/.tmux/cc-restore.json 에 적음.
+loop:    tmux 서버마다 하나만 돌며 60초마다 save. 서버가 꺼지면 같이 끝남.
+         첫 저장도 60초 뒤: 복원 직후 Claude가 아직 안 뜬 상태를 저장하지 않게.
          파일이 다른 tmux 서버(재시작 전) 것이면 먼저 cc-restore.last.json 으로 옮겨 둠.
 restore: 재시작 전 서버의 기록으로 창을 다시 만들고, Claude pane에서 claude --resume <id> 실행.
          한 서버에서 한 번만 (@ccnav_restored). 다 쓴 기록은 cc-restore.done.json 으로 옮김.
 """
-import glob, json, os, re, shlex, subprocess, sys
+import glob, json, os, re, shlex, subprocess, sys, time
 
 D = os.path.expanduser('~/.tmux')
 CUR, LAST, DONE = (os.path.join(D, f) for f in ('cc-restore.json', 'cc-restore.last.json', 'cc-restore.done.json'))
@@ -69,6 +71,25 @@ def save():
     os.replace(tmp, CUR)
 
 
+def loop():
+    every = int(os.environ.get('CCNAV_SAVE_EVERY', 60))   # 테스트에서 줄임
+    me = str(os.getpid())
+    other = tmux('show', '-gv', '@ccnav_saver').stdout.strip()
+    if other:   # 이미 도는 저장 프로세스가 있으면 끝냄 (설정을 다시 읽을 때)
+        try:
+            os.kill(int(other), 0)
+            return
+        except (OSError, ValueError):
+            pass
+    tmux('set', '-g', '@ccnav_saver', me)
+    while True:
+        time.sleep(every)
+        r = tmux('show', '-gv', '@ccnav_saver')
+        if r.returncode or r.stdout.strip() != me:   # 서버가 꺼졌거나 다른 프로세스로 바뀜
+            return
+        save()
+
+
 def restore():
     if tmux('show', '-gv', '@ccnav_restored').stdout.strip():
         return
@@ -110,4 +131,4 @@ def restore():
 
 
 if __name__ == '__main__':
-    {'save': save, 'restore': restore}.get(sys.argv[1] if len(sys.argv) > 1 else '', lambda: sys.exit('save | restore'))()
+    {'save': save, 'loop': loop, 'restore': restore}.get(sys.argv[1] if len(sys.argv) > 1 else '', lambda: sys.exit('save | loop | restore'))()

@@ -228,6 +228,7 @@ end_home
 
 # ───────────────────────────────────────────────
 section "재시작 복원 (cc-restore.py)"
+export CCNAV_SAVE_EVERY=1   # 저장 주기 60초를 1초로
 new_home; bash "$R/install.sh" >/dev/null 2>&1; start_tmux 'set -g @ccnav-restore on'
 tmux rename-window -t s:0 api-pay
 tmux new-window -d -t s:3 -n web-dash -c /tmp; tmux split-window -d -t s:3 -c /usr
@@ -235,14 +236,12 @@ P=$(tmux display -p -t s:3.1 '#{pane_id}')
 sleep 600 >/dev/null 2>&1 & cpid=$!; disown $cpid; PIDS+=("$cpid")
 mkdir -p "$HOME/.claude/sessions"
 printf '{"pid":%s,"sessionId":"sid-1","cwd":"/usr/bin","tmux":"s:%s.%s"}\n' "$cpid" "$(tmux display -p -t s:3 '#{window_id}')" "$P" > "$HOME/.claude/sessions/$cpid.json"
-hook "$P" run '{"session_id":"sid-1"}'; sleep 1
+sleep 2
 J="$HOME/.tmux/cc-restore.json"
-has "hook 때 기록" "$(cat "$J" 2>/dev/null)" '"claude": "sid-1"'
+has "저장 프로세스가 주기적으로 기록" "$(cat "$J" 2>/dev/null)" '"claude": "sid-1"'
 has "Claude pane 폴더는 시작 폴더" "$(cat "$J")" '"cwd": "/usr/bin"'
-rm -f "$J"; hook "$P" done '{"session_id":"sid-1"}'; sleep 1
-[ -f "$J" ] && bad "같은 Claude 세션의 다음 이벤트는 저장 안 함" || ok
-hook "$P" run '{"session_id":"sid-1"}'; tmux set -pu -t "$P" @ccp_sid; hook "$P" run '{"session_id":"sid-1"}'; sleep 1
-[ -f "$J" ] && ok || bad "pane의 Claude 세션이 바뀌면 저장"
+tmux source-file "$HOME/.tmux.conf"; sleep 0.5
+eq "설정 다시 읽어도 저장 프로세스 하나" "$(pgrep -f "$HOME/.tmux/cc-restore.py loop" | wc -l | tr -d ' ')" 1
 hasnt "자동 이름 창은 이름 안 적음" "$(python3 -c "import json;print([w['name'] for w in json.load(open('$J'))['windows']])")" "zsh"
 tmux kill-server; sleep 0.3
 # 진짜 claude 대신 받은 인자와 폴더만 적는 가짜
@@ -258,18 +257,15 @@ export PATH=$OLDPATH
 [ -f "$HOME/.tmux/cc-restore.done.json" ] && ok || bad "다 쓴 기록은 done으로"
 n=$(tmux list-windows -t s | wc -l); python3 "$HOME/.tmux/cc-restore.py" restore
 eq "한 서버에서 두 번 복원 안 함" "$(tmux list-windows -t s | wc -l)" "$n"
-tmux new-window -d -t s: -n new-one; sleep 1
-has "창을 만들면 바로 기록" "$(cat "$J")" '"new-one"'
-tmux rename-window -t s:new-one renamed; sleep 1
-has "이름을 바꾸면 바로 기록" "$(cat "$J")" '"renamed"'
-tmux source-file "$HOME/.tmux.conf"
-eq "설정 다시 읽어도 hook 하나" "$(tmux show-hooks -g after-new-window | grep -c cc-restore)" 1
-python3 "$HOME/.tmux/cc-restore.py" save; tmux kill-server; sleep 0.3
+tmux rename-window -t "$W" renamed; sleep 2
+has "창 이름을 바꾸면 다음 주기에 기록" "$(cat "$J")" '"renamed"'
+tmux kill-server; sleep 1.5
+eq "tmux를 끄면 저장 프로세스도 끝남" "$(pgrep -f "$HOME/.tmux/cc-restore.py loop" | wc -l | tr -d ' ')" 0
 start_tmux ''; python3 "$HOME/.tmux/cc-restore.py" save
 [ -f "$HOME/.tmux/cc-restore.last.json" ] && ok || bad "재시작 전 기록은 last로 옮겨 둠"
 python3 "$HOME/.tmux/cc-restore.py" restore
-has "옵션 꺼도 직접 복원 가능, last 기록 사용" "$(tmux list-windows -t s -F '#{window_name}')" "web-dash"
-end_home
+has "옵션 꺼도 직접 복원 가능, last 기록 사용" "$(tmux list-windows -t s -F '#{window_name}')" "renamed"
+end_home; unset CCNAV_SAVE_EVERY
 
 # ───────────────────────────────────────────────
 section "설정 옵션 · 키 (cc.tmux.conf, cc-setup.sh)"

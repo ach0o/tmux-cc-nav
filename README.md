@@ -113,7 +113,7 @@ source-file ~/.tmux/cc.tmux.conf
 
 `@ccnav-ime`은 한글 입력 상태에서 `prefix w`의 `w`가 `ㅈ`으로 들어가 동작하지 않는 문제를 막습니다. 지금 쓰는 prefix 키를 그대로 씁니다.
 
-`@ccnav-restore`를 켜면 tmux를 다시 켠 1초 뒤 창 이름, pane 배치, 폴더를 그대로 만들고, Claude가 돌던 pane에서는 `claude --resume <세션 id>`를 실행합니다. 꺼 두어도 `python3 ~/.tmux/cc-restore.py restore`로 직접 되살릴 수 있습니다. 기록은 `~/.tmux/cc-restore.json`에 적힙니다. pane에서 Claude 세션이 바뀔 때(새로 띄움, `/clear`, `--resume`), 목록을 열 때, 창을 만들거나 나누거나 이름을 바꿀 때 저장하고, 창을 닫을 때는 저장하지 않습니다(컴퓨터를 끌 때 기록이 비지 않게).
+`@ccnav-restore`를 켜면 tmux 서버마다 저장 프로세스 하나가 60초마다 세션, 창 이름, pane 배치, 폴더, pane별 Claude 세션 id를 `~/.tmux/cc-restore.json`에 적습니다. tmux를 다시 켜면 1초 뒤 그대로 창을 만들고, Claude가 돌던 pane에서는 `claude --resume <세션 id>`를 실행합니다. 재시작 전 기록은 새 서버의 첫 저장 때 `cc-restore.last.json`으로 옮겨 두므로 덮이지 않습니다. 직접 되살리려면 `python3 ~/.tmux/cc-restore.py restore`를 실행합니다.
 
 <details>
 <summary>어떻게 동작하나</summary>
