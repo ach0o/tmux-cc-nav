@@ -52,14 +52,18 @@ if [ "$1" = --preview ]; then
 fi
 
 me=~/.tmux/cc-pick.sh
-# 이동 모드에서는 명령 글자(j k g G q p s t)가 명령이라, 검색 키(/)를 맨 앞에 눈에 띄게
-H_MOVE=$'\e[1;33m/ 또는 다른 글자로 검색\e[0m · j/k 이동 · Enter 열기 · t 최근순 · s 그룹순 · p 미리보기 크기 · q 닫기'
+# 두 모드. 이동 모드: 입력 줄(커서)을 숨기고 명령 글자(j k g G q p s t)가 명령.
+# 검색 모드: 입력 줄을 보이고 모든 글자가 검색어. / 나 명령이 아닌 영문·숫자로 들어감 (한글은 / 로)
+hdr() { printf '\e[1;33m%s\e[0m · / 검색 · j/k 이동 · Enter 열기 · t/s 정렬 · p 미리보기 · q 닫기' "$1"; }
+# esc 때 지금 정렬(프롬프트)에 맞는 이동 모드 안내 줄
+if [ "$1" = --hdr ]; then case $2 in 그룹*) hdr 그룹순;; *) hdr 최근순;; esac; exit; fi
 H_SEARCH=$'\e[1;33m검색 중\e[0m · 글자는 모두 검색어 · Esc 이동 모드로'
-keys='j,k,g,G,q,p,s,t,/,change'
-# 검색 모드: 명령 키와 change 이벤트를 풂. 이동 모드에서 명령이 아닌 글자(한글 포함)를 치면
-# 그 글자가 검색어에 들어가 change가 불리고, 여기서 검색 모드로 넘어감
-to_search="unbind($keys)+change-prompt(search> )+change-header($H_SEARCH)"
-if [ "$1" = --to-search ]; then [ -n "$2" ] && printf '%s' "$to_search"; exit; fi
+keys='j,k,g,G,q,p,s,t,/'
+to_search="unbind($keys)+show-input+change-header($H_SEARCH)"
+auto=''
+for c in {a..z} {A..Z} {0..9}; do
+  case $c in j|k|g|G|q|p|s|t) ;; *) auto+="$c:$to_search+put,";; esac
+done
 python3 ~/.tmux/cc-sync.py
 cur=$(tmux display -p '#{window_index}')
 items=$(list time)
@@ -68,10 +72,11 @@ pos=$(printf '%s\n' "$items" | awk -F'\t' -v c="$cur" '$1==c{print NR; exit}')
 printf '%s\n' "$items" |
 "$(command -v fzf || echo /opt/homebrew/bin/fzf)" --bind "load:pos(${pos:-1})" --ansi --delimiter=$'\t' --with-nth=3.. --no-sort --reverse --cycle --prompt='최근> ' \
   --preview "$me --preview {2}" --preview-window="down,$PV,border-top,follow,~1" \
-  --header="$H_MOVE" \
+  --no-input --header="$(hdr 최근순)" \
   --bind "j:down,k:up,g:first,G:last,q:abort" \
   --bind "p:change-preview-window(down,70%,border-top,follow,~1|hidden|down,$PV,border-top,follow,~1)+refresh-preview" \
-  --bind "t:reload($me --list time)+change-prompt(최근> )+first,s:reload($me --list group)+change-prompt(그룹> )+first" \
-  --bind "change:transform($me --to-search {q})" \
-  --bind "/:$to_search,esc:clear-query+rebind($keys)+change-prompt(> )+change-header($H_MOVE)" |
+  --bind "t:reload($me --list time)+change-prompt(최근> )+change-header($(hdr 최근순))+first" \
+  --bind "s:reload($me --list group)+change-prompt(그룹> )+change-header($(hdr 그룹순))+first" \
+  --bind "${auto%,}" \
+  --bind "/:$to_search,esc:clear-query+rebind($keys)+hide-input+transform-header($me --hdr {fzf:prompt})" |
 cut -f1,2 | { IFS=$'\t' read -r w p && [ -n "$w" ] && tmux select-window -t ":$w" \; select-pane -t "$p"; }

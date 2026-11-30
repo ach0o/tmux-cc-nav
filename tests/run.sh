@@ -212,8 +212,8 @@ done
 tmux set -wu -t s:3 @ccw_st
 raw=$(tmux set -w -t s:3 @ccw_st rwd \; set -w -t s:3 @ccw_t 1; "$HOME/.tmux/cc-pick.sh" --list time | awk -F'\t' '$1==3{print $3}')
 has "여러 개는 색 원: 노랑, 빨강, 초록" "$raw" $'\e[33m●\e[31m●\e[32m●'
-eq "빈 검색어는 모드 그대로" "$("$HOME/.tmux/cc-pick.sh" --to-search "")" ""
-has "글자가 들어오면 검색 모드로 (명령 키와 change를 풂)" "$("$HOME/.tmux/cc-pick.sh" --to-search a)" "unbind(j,k,g,G,q,p,s,t,/,change)"
+has "Esc 뒤 안내 줄은 지금 정렬: 그룹" "$("$HOME/.tmux/cc-pick.sh" --hdr "그룹> ")" "그룹순"
+has "Esc 뒤 안내 줄은 지금 정렬: 최근" "$("$HOME/.tmux/cc-pick.sh" --hdr "최근> ")" "최근순"
 pv=$("$HOME/.tmux/cc-pick.sh" --preview "$P0b" | head -1 | strip)
 eq "미리보기 첫 줄은 Claude 작업 폴더" "$pv" "/tmp"
 end_home
