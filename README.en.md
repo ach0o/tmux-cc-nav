@@ -6,6 +6,8 @@ When you run one Claude Code per tmux window, this shows which sessions are runn
 
 > New to tmux? Start with [New to tmux](#new-to-tmux), which also explains what `prefix w` means.
 
+![prefix w opens the session list, j moves to the session waiting for an answer, Enter jumps to its window; then the list is searched for web](docs/demo.gif)
+
 ![prefix w opens a popup in the middle of the terminal: the session list by recent activity on top, the picked window's working folder, branch and last screen lines below](screenshot.png)
 
 `prefix w` opens a popup centered over the current screen. The top half is the session list; each row reads, left to right, last activity time, status, `[tmux window name]`, Claude session title. The bottom half previews the picked window, with its working folder and git branch on the first line. The windows and sessions in the pictures are made-up examples, and the UI text in them is Korean.
